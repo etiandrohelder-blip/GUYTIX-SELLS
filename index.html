@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#061320">
+<title>GUYTIX SELLS</title>
+<link rel="manifest" href="manifest.json">
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<style>
+:root{
+  --bg:#07111d; --bg2:#0c1c30; --panel:#0f2238; --line:#1d3a5c;
+  --gold:#d4af37; --gold2:#b8860b; --orange:#e2600a; --green:#1c9457;
+  --red:#c0392b; --text:#eef3f8; --sub:#8ea3bb;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',Roboto,sans-serif}
+#app{min-height:100vh}
+.screen{display:none;flex-direction:column;min-height:100vh;padding:18px 16px 90px;max-width:640px;margin:0 auto;width:100%}
+.screen.active{display:flex}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.brand .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--bg);font-size:18px;flex-shrink:0}
+.brand h1{font-size:19px;letter-spacing:1px;color:var(--gold)}
+.brand small{display:block;color:var(--sub);font-size:11px;font-weight:400;letter-spacing:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--sub);margin:10px 0 5px;letter-spacing:.4px}
+input,select{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#081522;color:var(--text);font-size:15px}
+input::placeholder{color:#5c7284}
+.btn{width:100%;padding:15px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;margin-top:12px;letter-spacing:.3px}
+.btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0a1420}
+.btn-outline{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn-red{background:linear-gradient(135deg,#8e2a20,var(--red));color:#fff}
+.btn-sm{padding:10px;font-size:13px;margin-top:8px}
+.link{color:var(--gold);text-align:center;display:block;margin-top:14px;font-size:13px;cursor:pointer}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.total-box{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#0a1420;padding:18px;border-radius:16px;text-align:center;font-size:20px;font-weight:900;margin-bottom:14px}
+.sub-total{font-size:12px;font-weight:600;opacity:.75;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.5px;position:sticky;top:0;background:var(--panel)}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700}
+.tag-admin{background:rgba(212,175,55,.18);color:var(--gold)}
+.tag-func{background:rgba(46,134,222,.18);color:#5aa9f2}
+.tag-low{background:rgba(192,57,43,.2);color:#ff6b5b}
+.tabbar{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:50}
+.tabbar button{flex:1;background:none;border:0;color:var(--sub);font-size:10.5px;padding:8px 2px;font-weight:700;border-radius:10px}
+.tabbar button.active{color:var(--gold);background:rgba(212,175,55,.08)}
+.tabbar button .ic{display:block;font-size:18px;margin-bottom:2px}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+.header-row h2{font-size:16px;color:var(--gold)}
+.pill{font-size:10px;padding:4px 9px;border-radius:20px;background:rgba(255,255,255,.06);color:var(--sub);white-space:nowrap}
+.empty{text-align:center;color:var(--sub);font-size:13px;padding:30px 10px}
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.filters button{flex:0 0 auto;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:transparent;color:var(--sub);font-size:12px;font-weight:700}
+.filters button.active{background:var(--gold);color:#0a1420;border-color:var(--gold)}
+.lockwrap{position:fixed;inset:0;background:rgba(3,8,14,.97);z-index:999;display:none;justify-content:center;align-items:center;padding:20px}
+.lockwrap.show{display:flex}
+.lockbox{background:var(--bg2);border:1px solid var(--gold);border-radius:18px;padding:24px;width:100%;max-width:340px;text-align:center}
+.lockbox h2{color:var(--gold);margin-bottom:6px}
+.lockbox p{color:var(--sub);font-size:13px;margin-bottom:14px;line-height:1.5}
+.toast{position:fixed;bottom:90px;left:16px;right:16px;max-width:520px;margin:0 auto;background:#0f2238;border:1px solid var(--gold);color:var(--text);padding:12px 16px;border-radius:12px;font-size:13px;text-align:center;z-index:1000;display:none}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat .n{font-size:18px;font-weight:900;color:var(--gold)}
+.stat .l{font-size:10.5px;color:var(--sub);margin-top:2px}
+.prod-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prod-row .pname{font-weight:700;font-size:14px}
+.prod-row .pmeta{font-size:11.5px;color:var(--sub)}
+.iconbtn{background:rgba(255,255,255,.06);border:0;color:var(--text);width:34px;height:34px;border-radius:10px;font-size:14px;cursor:pointer}
+.connbar{position:fixed;top:0;left:0;right:0;text-align:center;font-size:11px;padding:5px;z-index:60;font-weight:700;letter-spacing:.4px}
+.connbar.online{background:rgba(28,148,87,.15);color:#3ddc8a}
+.connbar.offline{background:rgba(192,57,43,.18);color:#ff8f80}
+.tablewrap{max-height:420px;overflow:auto}
+.badge-sec{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:#3ddc8a;background:rgba(28,148,87,.12);padding:4px 10px;border-radius:20px;margin-bottom:12px}
+
+@media (min-width:860px){
+  .tabbar{position:fixed;top:0;left:0;bottom:0;right:auto;width:220px;height:100vh;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding:70px 10px 20px;justify-content:flex-start;gap:4px}
+  .tabbar button{flex:none;text-align:left;padding:13px 14px;display:flex;align-items:center;gap:10px;font-size:13px;border-radius:10px}
+  .tabbar button .ic{display:inline-block;margin:0;font-size:16px}
+  .screen{margin-left:220px;max-width:900px;padding:34px 40px 60px}
+  .screen#scr-welcome,.screen#scr-login,.screen#scr-register{margin-left:0;max-width:460px;margin:0 auto;padding-top:80px}
+  .stat-grid{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="connbar offline" id="connbar">🔄 A ligar...</div>
+<div id="app">
+
+<div class="lockwrap" id="lockwrap">
+  <div class="lockbox">
+    <h2>🔒 Assinatura Expirada</h2>
+    <p id="lockmsg">O período do plano deste negócio terminou. Efetue o pagamento e insira o código de renovação enviado pelo suporte para continuar.</p>
+    <label style="text-align:left">Código de renovação</label>
+    <input id="renewCode" placeholder="000000" inputmode="numeric" maxlength="6">
+    <button class="btn btn-gold" onclick="tryRenew()">RENOVAR ACESSO</button>
+    <span class="link" onclick="logout()">Sair da conta</span>
+  </div>
+</div>
+
+<div class="screen active" id="scr-welcome">
+  <div class="brand"><div class="mark">GX</div><div><h1>GUYTIX SELLS<small>MULTIDISPOSITIVO · SEGURO</small></h1></div></div>
+  <div class="badge-sec">🔐 Login protegido por Firebase Authentication</div>
+  <div class="card">
+    <p style="color:var(--sub);font-size:13.5px;line-height:1.6">Registe o seu negócio e adicione a equipa. Cada funcionário entra no seu próprio telemóvel ou computador, com uma conta própria e protegida — só quem pertence ao negócio consegue ver os dados dele.</p>
+  </div>
+  <button class="btn btn-gold" onclick="show('scr-register')">CRIAR NEGÓCIO (SOU O ADMIN)</button>
+  <button class="btn btn-outline" onclick="show('scr-login')">JÁ TENHO CONTA — ENTRAR</button>
+</div>
+
+<div class="screen" id="scr-register">
+  <div class="brand"><div class="mark">GX</div><h1>Criar Negócio</h1></div>
+  <div class="card">
+    <label>Nome do negócio</label>
+    <input id="regBiz" placeholder="Ex: Mercearia Central">
+    <label>Seu nome (admin)</label>
+    <input id="regName" placeholder="Nome completo">
+    <label>Número de telefone</label>
+    <input id="regPhone" placeholder="9XXXXXXXX" inputmode="tel">
+    <label>Senha</label>
+    <input id="regPass" type="password" placeholder="Mínimo 6 caracteres">
+    <button class="btn btn-gold" onclick="registerBusiness()">CRIAR E ENTRAR</button>
+  </div>
+  <span class="link" onclick="show('scr-welcome')">← Voltar</span>
+</div>
+
+<div class="screen" id="scr-login">
+  <div class="brand"><div class="mark">GX</div><h1>Entrar</h1></div>
+  <div class="card">
+    <label>Número de telefone</label>
+    <input id="logPhone" placeholder="9XXXXXXXX" inputmode="tel">
+    <label>Senha</label>
+    <input id="logPass" type="password" placeholder="Senha">
+    <button class="btn btn-gold" onclick="doLogin()">ENTRAR</button>
+  </div>
+  <span class="link" onclick="show('scr-welcome')">← Voltar</span>
+</div>
+
+<div class="screen" id="scr-sell">
+  <div class="header-row"><h2>Registar Venda</h2><span class="pill" id="pillUser"></span></div>
+  <div class="total-box">💰 Hoje: <span id="todayTotal">0.00</span> KZ<div class="sub-total" id="todayCount">0 vendas</div></div>
+  <div class="card">
+    <label>Produto</label>
+    <select id="sellProduct" onchange="fillPrice()"></select>
+    <div class="row">
+      <div><label>Quantidade</label><input id="sellQty" type="number" value="1" min="1"></div>
+      <div><label>Preço unitário (KZ)</label><input id="sellPrice" type="number"></div>
+    </div>
+    <button class="btn btn-gold" onclick="registerSale()">REGISTAR VENDA</button>
+  </div>
+  <div class="header-row"><h2>Vendas de hoje (todos os dispositivos)</h2></div>
+  <div id="todayList"></div>
+</div>
+
+<div class="screen" id="scr-dash">
+  <div class="header-row"><h2>Painel do Negócio</h2><span class="pill" id="bizNamePill"></span></div>
+  <div class="stat-grid">
+    <div class="stat"><div class="n" id="stTotal">0</div><div class="l">TOTAL (KZ)</div></div>
+    <div class="stat"><div class="n" id="stCount">0</div><div class="l">VENDAS</div></div>
+    <div class="stat"><div class="n" id="stTicket">0</div><div class="l">TICKET MÉDIO</div></div>
+    <div class="stat"><div class="n" id="stFunc">0</div><div class="l">FUNCIONÁRIOS ATIVOS</div></div>
+  </div>
+  <div class="filters">
+    <button data-f="day" class="active" onclick="setFilter('day')">Hoje</button>
+    <button data-f="week" onclick="setFilter('week')">Semana</button>
+    <button data-f="month" onclick="setFilter('month')">Mês</button>
+    <button data-f="year" onclick="setFilter('year')">Ano</button>
+    <button data-f="all" onclick="setFilter('all')">Tudo</button>
+  </div>
+  <div class="card tablewrap">
+    <table id="dashTable"><tr><th>Data</th><th>Func.</th><th>Produto</th><th>Total</th></tr></table>
+  </div>
+</div>
+
+<div class="screen" id="scr-stock">
+  <div class="header-row"><h2>Stock e Produtos</h2></div>
+  <div class="card">
+    <label>Nome do produto</label>
+    <input id="prodName" placeholder="Ex: Gasosa 33cl">
+    <div class="row">
+      <div><label>Preço (KZ)</label><input id="prodPrice" type="number"></div>
+      <div><label>Stock inicial</label><input id="prodStock" type="number"></div>
+    </div>
+    <button class="btn btn-gold btn-sm" onclick="addProduct()">ADICIONAR PRODUTO</button>
+  </div>
+  <div class="card" id="prodList"></div>
+</div>
+
+<div class="screen" id="scr-team">
+  <div class="header-row"><h2>Equipa</h2></div>
+  <div class="card">
+    <label>Nome do funcionário</label>
+    <input id="teamName" placeholder="Nome completo">
+    <label>Telefone (o funcionário usa isto para entrar no seu próprio aparelho)</label>
+    <input id="teamPhone" placeholder="9XXXXXXXX">
+    <label>Senha</label>
+    <input id="teamPass" type="password" placeholder="Mínimo 6 caracteres">
+    <button class="btn btn-gold btn-sm" onclick="addEmployee()">ADICIONAR FUNCIONÁRIO</button>
+  </div>
+  <div class="card" id="teamList"></div>
+</div>
+
+<div class="screen" id="scr-conta">
+  <div class="header-row"><h2>Conta e Assinatura</h2></div>
+  <div class="card">
+    <p style="font-size:13px;color:var(--sub)">Negócio: <b id="ctaBiz" style="color:var(--text)"></b></p>
+    <p style="font-size:13px;color:var(--sub);margin-top:6px">Plano válido até: <b id="ctaExpiry" style="color:var(--text)"></b></p>
+    <p style="font-size:13px;color:var(--sub);margin-top:6px">Valor mensal: <b style="color:var(--gold)">12.000 AOA</b></p>
+    <p style="font-size:12.5px;color:var(--sub);margin-top:10px;line-height:1.6">Para renovar: pague via Express (Cota&gt;Express) para <b style="color:var(--text)">939395569</b> e envie o comprovativo. Você recebe um código de 6 dígitos para digitar aqui quando a assinatura expirar.</p>
+  </div>
+  <div class="card">
+    <button class="btn btn-outline" onclick="exportBackup()">💾 EXPORTAR BACKUP (JSON)</button>
+    <button class="btn btn-red" onclick="logout()">SAIR DA CONTA (NESTE APARELHO)</button>
+  </div>
+</div>
+
+<div class="tabbar" id="tabbarFunc">
+  <button class="active" data-s="scr-sell" onclick="nav('scr-sell')"><span class="ic">🧾</span>Vender</button>
+</div>
+
+<div class="tabbar" id="tabbarAdmin" style="display:none">
+  <button class="active" data-s="scr-dash" onclick="nav('scr-dash')"><span class="ic">📊</span>Painel</button>
+  <button data-s="scr-sell" onclick="nav('scr-sell')"><span class="ic">🧾</span>Vender</button>
+  <button data-s="scr-stock" onclick="nav('scr-stock')"><span class="ic">📦</span>Stock</button>
+  <button data-s="scr-team" onclick="nav('scr-team')"><span class="ic">👥</span>Equipa</button>
+  <button data-s="scr-conta" onclick="nav('scr-conta')"><span class="ic">⚙️</span>Conta</button>
+</div>
+
+<div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyAmczi0u2APMd4lNAbTLdm0G8unbGp83Yc",
+  authDomain: "guytix-sells-db7b9.firebaseapp.com",
+  projectId: "guytix-sells-db7b9",
+  storageBucket: "guytix-sells-db7b9.firebasestorage.app",
+  messagingSenderId: "27049823928",
+  appId: "1:27049823928:web:052e08e10e16e300d56e4d"
+};
+const TRIAL_DAYS = 30;
+const EMAIL_DOMAIN = "@guytix.app"; // usado para transformar telefone em "email" para o Firebase Auth
+const WORKER_URL = "https://guytix-license.SEU-SUBDOMINIO.workers.dev"; // troque depois de publicar o Worker
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+try{ db.enablePersistence({ synchronizeTabs: true }); }catch(e){}
+
+/* ================= HELPERS ================= */
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.display='block'; clearTimeout(window._tt); window._tt=setTimeout(()=>t.style.display='none',2800); }
+function bizRef(bizId){ return db.collection('businesses').doc(bizId); }
+function phoneToEmail(phone){ return phone.replace(/\D/g,'') + EMAIL_DOMAIN; }
+
+/* ================= LICENÇA =================
+   O cálculo do código de renovação NÃO existe mais neste ficheiro.
+   Ele vive só na Cloud Function (functions/index.js), protegido por
+   Secret Manager. Este app só sabe pedir uma verificação ao servidor
+   e mostrar o resultado — nunca consegue gerar um código sozinho. */
+
+/* ================= STATE ================= */
+let session = null; // { bizId, uid, role }
+let filter = 'day';
+let cache = { business:null, users:[], products:[], sales:[] };
+let unsub = [];
+
+/* ================= CONNECTION STATUS ================= */
+window.addEventListener('online', updateConn);
+window.addEventListener('offline', updateConn);
+function updateConn(){
+  const bar = document.getElementById('connbar');
+  if(navigator.onLine){ bar.textContent='🟢 Online — sincronizado em tempo real'; bar.className='connbar online'; setTimeout(()=>bar.style.display='none',2500); }
+  else { bar.textContent='🔴 Offline — a guardar localmente, sincroniza quando voltar a internet'; bar.className='connbar offline'; bar.style.display='block'; }
+}
+updateConn();
+
+/* ================= NAV ================= */
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+function nav(id){ show(id);
+  document.querySelectorAll('#tabbarAdmin button, #tabbarFunc button').forEach(b=>b.classList.toggle('active', b.dataset.s===id));
+  renderCurrent();
+}
+function renderCurrent(){
+  const active = document.querySelector('.screen.active');
+  if(!active) return;
+  const id = active.id;
+  if(id==='scr-dash') renderDash();
+  if(id==='scr-sell') renderSell();
+  if(id==='scr-stock') renderStock();
+  if(id==='scr-team') renderTeam();
+  if(id==='scr-conta') renderConta();
+}
+
+/* ================= REGISTER (fundador = admin) ================= */
+async function registerBusiness(){
+  const biz = document.getElementById('regBiz').value.trim();
+  const name = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if(!biz||!name||!phone||pass.length<6){ toast('Preencha todos os campos (senha mín. 6 caracteres)'); return; }
+  const bizId = phone.replace(/\D/g,'');
+  try{
+    const cred = await auth.createUserWithEmailAndPassword(phoneToEmail(phone), pass);
+    const uid = cred.user.uid;
+    const expiry = new Date(); expiry.setDate(expiry.getDate()+TRIAL_DAYS);
+    await bizRef(bizId).set({
+      name: biz, adminPhone: phone, createdAt: todayISO(), expiry: expiry.toISOString().slice(0,10),
+      membersMap: { [uid]: 'admin' }
+    });
+    await db.collection('uidIndex').doc(uid).set({ bizId });
+    await bizRef(bizId).collection('users').doc(uid).set({ name, phone, role:'admin', uid });
+    toast('Negócio criado! 30 dias grátis para testar.');
+    await bootSession(uid);
+  }catch(e){ toast('Erro: '+translateAuthError(e)); }
+}
+
+/* ================= LOGIN ================= */
+async function doLogin(){
+  const phone = document.getElementById('logPhone').value.trim();
+  const pass = document.getElementById('logPass').value;
+  try{
+    const cred = await auth.signInWithEmailAndPassword(phoneToEmail(phone), pass);
+    await bootSession(cred.user.uid);
+  }catch(e){ toast('Erro: '+translateAuthError(e)); }
+}
+function translateAuthError(e){
+  const m = e.code || '';
+  if(m.includes('wrong-password') || m.includes('invalid-credential')) return 'Telefone ou senha incorretos';
+  if(m.includes('user-not-found')) return 'Telefone não encontrado';
+  if(m.includes('email-already-in-use')) return 'Este telefone já está registado';
+  if(m.includes('weak-password')) return 'Senha muito curta (mínimo 6 caracteres)';
+  return e.message || 'Erro desconhecido';
+}
+async function bootSession(uid){
+  const idxDoc = await db.collection('uidIndex').doc(uid).get();
+  if(!idxDoc.exists){ toast('Conta sem negócio associado'); await auth.signOut(); return; }
+  const bizId = idxDoc.data().bizId;
+  const userDoc = await bizRef(bizId).collection('users').doc(uid).get();
+  session = { bizId, uid, role: userDoc.exists ? userDoc.data().role : 'funcionario' };
+  localStorage.setItem('gtx_session', JSON.stringify(session));
+  await enterApp();
+}
+function logout(){
+  unsub.forEach(f=>f()); unsub=[];
+  localStorage.removeItem('gtx_session'); session=null; cache={business:null,users:[],products:[],sales:[]};
+  auth.signOut();
+  closeLock(); show('scr-welcome');
+}
+
+/* ================= APP ENTRY / REALTIME LISTENERS ================= */
+async function enterApp(){
+  if(!session){ show('scr-welcome'); return; }
+  unsub.forEach(f=>f()); unsub=[];
+
+  unsub.push(bizRef(session.bizId).onSnapshot(doc=>{
+    if(!doc.exists){ logout(); return; }
+    cache.business = doc.data();
+    checkLicense();
+    renderCurrent();
+  }, err=> toast('Erro de ligação: '+err.message)));
+
+  unsub.push(bizRef(session.bizId).collection('users').onSnapshot(snap=>{
+    cache.users = snap.docs.map(d=>d.data());
+    renderCurrent();
+  }, err=> toast('Erro (equipa): '+err.message)));
+
+  unsub.push(bizRef(session.bizId).collection('products').onSnapshot(snap=>{
+    cache.products = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    renderCurrent();
+  }, err=> toast('Erro (stock): '+err.message)));
+
+  unsub.push(bizRef(session.bizId).collection('sales').orderBy('ts','desc').limit(2000).onSnapshot(snap=>{
+    cache.sales = snap.docs.map(d=>({ id:d.id, ...d.data() }));
+    renderCurrent();
+  }, err=> toast('Erro (vendas): '+err.message)));
+
+  if(session.role==='admin'){
+    document.getElementById('tabbarAdmin').style.display='flex';
+    document.getElementById('tabbarFunc').style.display='none';
+    nav('scr-dash');
+  } else {
+    document.getElementById('tabbarAdmin').style.display='none';
+    document.getElementById('tabbarFunc').style.display='flex';
+    nav('scr-sell');
+  }
+}
+
+/* Restaurar sessão ao reabrir o app no mesmo aparelho */
+auth.onAuthStateChanged(async (user)=>{
+  if(user && !session){
+    await bootSession(user.uid);
+  } else if(!user && session){
+    session = null; cache={business:null,users:[],products:[],sales:[]};
+    show('scr-welcome');
+  }
+});
+
+function checkLicense(){
+  if(!cache.business) return;
+  const expired = todayISO() > cache.business.expiry;
+  if(expired) openLock(); else closeLock();
+}
+function openLock(){ document.getElementById('lockwrap').classList.add('show'); }
+function closeLock(){ document.getElementById('lockwrap').classList.remove('show'); }
+async function tryRenew(){
+  const code = document.getElementById('renewCode').value.trim();
+  if(!code || code.length!==6){ toast('Digite o código de 6 dígitos'); return; }
+  try{
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(WORKER_URL + '/renewSubscription', {
+      method: 'POST',
+      headers: { 'Content-Type':'application/json', 'Authorization':'Bearer '+idToken },
+      body: JSON.stringify({ bizId: session.bizId, code })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Código inválido');
+    toast('Assinatura renovada até '+data.expiry+' em todos os dispositivos!');
+    document.getElementById('renewCode').value='';
+  }catch(e){
+    toast(e.message || 'Código inválido');
+  }
+}
+
+/* ================= SALES (FUNCIONARIO) ================= */
+function renderSell(){
+  const sel = document.getElementById('sellProduct');
+  sel.innerHTML = cache.products.length ? cache.products.map(p=>`<option value="${p.id}">${esc(p.name)} — ${p.price} KZ (stock: ${p.stock})</option>`).join('') : `<option value="">Sem produtos cadastrados</option>`;
+  fillPrice();
+  const me = cache.users.find(u=>u.uid===session.uid);
+  document.getElementById('pillUser').textContent = me ? me.name + ' · ' + (me.role==='admin'?'Admin':'Funcionário') : '';
+  renderTodayList();
+}
+function fillPrice(){
+  const id = document.getElementById('sellProduct').value;
+  const p = cache.products.find(x=>x.id===id);
+  document.getElementById('sellPrice').value = p ? p.price : '';
+}
+async function registerSale(){
+  const pid = document.getElementById('sellProduct').value;
+  const qty = parseInt(document.getElementById('sellQty').value)||0;
+  const price = parseFloat(document.getElementById('sellPrice').value)||0;
+  const prod = cache.products.find(x=>x.id===pid);
+  if(!prod || qty<=0 || price<=0){ toast('Verifique produto, quantidade e preço'); return; }
+  if(prod.stock < qty){ toast('Stock insuficiente! Restam '+prod.stock); return; }
+  const me = cache.users.find(u=>u.uid===session.uid);
+  try{
+    await db.runTransaction(async (tx)=>{
+      const pRef = bizRef(session.bizId).collection('products').doc(prod.id);
+      const pDoc = await tx.get(pRef);
+      const curStock = pDoc.data().stock;
+      if(curStock < qty) throw new Error('Stock insuficiente');
+      tx.update(pRef, { stock: curStock - qty });
+      const sRef = bizRef(session.bizId).collection('sales').doc();
+      tx.set(sRef, {
+        date: todayISO(),
+        time: new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
+        userUid: session.uid, userName: me.name,
+        productName: prod.name, qty, price, total: qty*price,
+        ts: Date.now()
+      });
+    });
+    document.getElementById('sellQty').value=1;
+    toast('Venda registada e sincronizada!');
+  }catch(e){ toast('Erro: '+e.message); }
+}
+function renderTodayList(){
+  const today = cache.sales.filter(s=>s.date===todayISO());
+  const total = today.reduce((a,b)=>a+b.total,0);
+  document.getElementById('todayTotal').textContent = total.toFixed(2);
+  document.getElementById('todayCount').textContent = today.length+' vendas';
+  const list = document.getElementById('todayList');
+  if(!today.length){ list.innerHTML = '<div class="empty">Nenhuma venda registada hoje ainda.</div>'; return; }
+  list.innerHTML = today.map(s=>`
+    <div class="prod-row"><div><div class="pname">${esc(s.productName)} ×${s.qty}</div><div class="pmeta">${s.time} · ${esc(s.userName)}</div></div><div style="font-weight:800;color:var(--gold)">${s.total.toFixed(2)} KZ</div></div>
+  `).join('');
+}
+
+/* ================= ADMIN: DASHBOARD ================= */
+function setFilter(f){ filter=f; document.querySelectorAll('.filters button').forEach(b=>b.classList.toggle('active', b.dataset.f===f)); renderDash(); }
+function inRange(dateStr, f){
+  const d = new Date(dateStr); const now = new Date();
+  if(f==='all') return true;
+  if(f==='day') return dateStr===todayISO();
+  if(f==='week'){ const diff=(now-d)/86400000; return diff>=0 && diff<7; }
+  if(f==='month'){ return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth(); }
+  if(f==='year'){ return d.getFullYear()===now.getFullYear(); }
+  return true;
+}
+function renderDash(){
+  if(!cache.business) return;
+  document.getElementById('bizNamePill').textContent = cache.business.name || '';
+  const sales = cache.sales.filter(s=>inRange(s.date, filter));
+  const total = sales.reduce((a,b)=>a+b.total,0);
+  document.getElementById('stTotal').textContent = total.toFixed(2);
+  document.getElementById('stCount').textContent = sales.length;
+  document.getElementById('stTicket').textContent = sales.length ? (total/sales.length).toFixed(2) : '0';
+  document.getElementById('stFunc').textContent = new Set(sales.map(s=>s.userUid)).size;
+  const tb = document.getElementById('dashTable');
+  const rows = sales.map(s=>`<tr><td>${s.date} ${s.time}</td><td>${esc(s.userName)}</td><td>${esc(s.productName)} ×${s.qty}</td><td>${s.total.toFixed(2)}</td></tr>`).join('');
+  tb.innerHTML = '<tr><th>Data</th><th>Func.</th><th>Produto</th><th>Total</th></tr>' + (rows || '<tr><td colspan="4" style="text-align:center;color:var(--sub);padding:20px">Sem vendas neste período</td></tr>');
+}
+
+/* ================= ADMIN: STOCK ================= */
+async function addProduct(){
+  const name = document.getElementById('prodName').value.trim();
+  const price = parseFloat(document.getElementById('prodPrice').value);
+  const stock = parseInt(document.getElementById('prodStock').value);
+  if(!name || !(price>0) || isNaN(stock) || stock<0){ toast('Preencha nome, preço e stock corretamente'); return; }
+  try{
+    await bizRef(session.bizId).collection('products').add({ name, price, stock });
+    document.getElementById('prodName').value=''; document.getElementById('prodPrice').value=''; document.getElementById('prodStock').value='';
+    toast('Produto adicionado e sincronizado');
+  }catch(e){ toast('Erro: '+e.message); }
+}
+function renderStock(){
+  const el = document.getElementById('prodList');
+  if(!cache.products.length){ el.innerHTML='<div class="empty">Nenhum produto cadastrado ainda.</div>'; return; }
+  el.innerHTML = cache.products.map(p=>`
+    <div class="prod-row">
+      <div><div class="pname">${esc(p.name)}</div><div class="pmeta">${p.price} KZ ${p.stock<=3?'<span class="tag tag-low">STOCK BAIXO</span>':''}</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-weight:800">${p.stock}</span>
+        <button class="iconbtn" onclick="adjustStock('${p.id}',5)">+5</button>
+        ${session.role==='admin'?`<button class="iconbtn" onclick="removeProduct('${p.id}')">🗑</button>`:''}
+      </div>
+    </div>`).join('');
+}
+async function adjustStock(id, delta){
+  const p = cache.products.find(x=>x.id===id); if(!p) return;
+  try{ await bizRef(session.bizId).collection('products').doc(id).update({ stock: Math.max(0, p.stock+delta) }); }
+  catch(e){ toast('Erro: '+e.message); }
+}
+async function removeProduct(id){
+  if(!confirm('Remover este produto?')) return;
+  try{ await bizRef(session.bizId).collection('products').doc(id).delete(); }
+  catch(e){ toast('Erro: '+e.message); }
+}
+
+/* ================= ADMIN: EQUIPE (usa app secundária para não deslogar o admin) ================= */
+async function addEmployee(){
+  const name = document.getElementById('teamName').value.trim();
+  const phone = document.getElementById('teamPhone').value.trim();
+  const pass = document.getElementById('teamPass').value;
+  if(!name||!phone||pass.length<6){ toast('Preencha todos os campos (senha mín. 6 caracteres)'); return; }
+  let secondaryApp;
+  try{
+    secondaryApp = firebase.apps.find(a=>a.name==='Secondary') || firebase.initializeApp(firebaseConfig, 'Secondary');
+    const cred = await secondaryApp.auth().createUserWithEmailAndPassword(phoneToEmail(phone), pass);
+    const newUid = cred.user.uid;
+    await secondaryApp.auth().signOut();
+    await bizRef(session.bizId).update({ ['membersMap.'+newUid]: 'funcionario' });
+    await bizRef(session.bizId).collection('users').doc(newUid).set({ name, phone, role:'funcionario', uid:newUid });
+    await db.collection('uidIndex').doc(newUid).set({ bizId: session.bizId });
+    document.getElementById('teamName').value=''; document.getElementById('teamPhone').value=''; document.getElementById('teamPass').value='';
+    toast('Funcionário adicionado — já pode entrar no aparelho dele');
+  }catch(e){ toast('Erro: '+translateAuthError(e)); }
+}
+async function removeEmployee(uid){
+  if(!confirm('Remover este funcionário? Ele deixa de conseguir ver dados do negócio.')) return;
+  try{
+    await bizRef(session.bizId).update({ ['membersMap.'+uid]: firebase.firestore.FieldValue.delete() });
+    await bizRef(session.bizId).collection('users').doc(uid).delete();
+    await db.collection('uidIndex').doc(uid).delete();
+    toast('Funcionário removido. A conta de login dele só pode ser apagada de vez pelo Firebase Console (Authentication).');
+  }catch(e){ toast('Erro: '+e.message); }
+}
+function renderTeam(){
+  const el = document.getElementById('teamList');
+  el.innerHTML = cache.users.map(u=>`
+    <div class="prod-row">
+      <div><div class="pname">${esc(u.name)}</div><div class="pmeta">${esc(u.phone)}</div></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="tag ${u.role==='admin'?'tag-admin':'tag-func'}">${u.role==='admin'?'ADMIN':'FUNCIONÁRIO'}</span>
+        ${u.role!=='admin'?`<button class="iconbtn" onclick="removeEmployee('${u.uid}')">🗑</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+/* ================= ADMIN: CONTA ================= */
+function renderConta(){
+  if(!cache.business) return;
+  document.getElementById('ctaBiz').textContent = cache.business.name;
+  document.getElementById('ctaExpiry').textContent = cache.business.expiry;
+}
+function exportBackup(){
+  const data = { business: cache.business, users: cache.users, products: cache.products, sales: cache.sales };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'GUYTIX_BACKUP_'+todayISO()+'.json';
+  a.click();
+}
+
+/* ================= SERVICE WORKER ================= */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+document.addEventListener('contextmenu', e=>e.preventDefault());
+</script>
+</body>
+</html>
